@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>JDownloader Stats</title>
+<style>
+  :root {
+    --bg: #2d2d2d; --field: #3d3d3d; --field-hi: #464646; --text: #d8d8d8; --muted: #969696;
+    --accent: #0078ff; --ok: #3ddc84; --bad: #ff6b6b; --line: #3a3a3a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 9pt "Segoe UI", system-ui, sans-serif; }
+  body { padding: 4px 14px 16px 6px; }
+  .row { display: flex; align-items: center; min-height: 30px; margin: 3px 0; }
+  .row > label:first-child { flex: 0 0 104px; text-align: right; padding-right: 10px; color: var(--muted); }
+  .row > .ctl { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  select, input[type=text], input[type=password], input[type=email], input[type=number] {
+    width: 100%; height: 26px; background: var(--field); color: var(--text); border: 0; border-radius: 3px;
+    padding: 0 6px; font: inherit; outline: none; min-width: 0;
+  }
+  select:focus, input:focus { background: var(--field-hi); }
+  input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+  button {
+    height: 26px; min-width: 30px; background: var(--field); color: var(--text); border: 0; border-radius: 3px;
+    font: inherit; cursor: pointer; padding: 0 8px; white-space: nowrap;
+  }
+  button:hover { background: var(--field-hi); }
+  button.primary { background: var(--accent); color: #fff; }
+  .hint { margin: -1px 0 6px 114px; color: var(--muted); font-size: 8pt; line-height: 1.35; }
+  .status { margin: 2px 0 8px 114px; font-size: 8pt; line-height: 1.35; color: var(--muted); }
+  .status.ok { color: var(--ok); } .status.bad { color: var(--bad); }
+  .section { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 4px; }
+  .section-title { padding: 6px 0 4px 14px; font-weight: 600; }
+  .hidden { display: none !important; }
+  .unit { color: var(--muted); flex: 0 0 auto; }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+  .swatch { width: 24px; height: 24px; min-width: 0; padding: 0; border-radius: 6px; border: 2px solid transparent; position: relative; }
+  .swatch::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--dot); }
+  .swatch.sel { border-color: #fff; }
+  .swatch:disabled { opacity: 0.35; cursor: default; }
+  .btnrow { display: flex; gap: 6px; margin: 2px 0 6px 114px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div class="section-title">My.JDownloader account</div>
+<div id="signedIn" class="hidden">
+  <div class="row">
+    <label>Signed in as</label>
+    <div class="ctl"><span id="whoami" style="overflow:hidden;text-overflow:ellipsis"></span><button id="btnSignOut" style="margin-left:auto">Sign out</button></div>
+  </div>
+</div>
+<div id="signedOut">
+  <div class="row">
+    <label>Email</label>
+    <div class="ctl"><input type="email" id="email" placeholder="your my.jdownloader.org email" spellcheck="false" /></div>
+  </div>
+  <div class="row">
+    <label>Password</label>
+    <div class="ctl"><input type="password" id="password" /><button id="btnShow" title="Show / hide">👁</button></div>
+  </div>
+  <div class="btnrow"><button id="btnSignIn" class="primary">Sign in</button></div>
+  <div class="hint">You only need to do this once; every key shares it. The password itself isn't saved, only login keys made from it, and they're never included in an exported profile.</div>
+</div>
+<div class="status" id="acctStatus">Waiting for plugin…</div>
+
+<div class="section">
+  <div class="row">
+    <label>JDownloader</label>
+    <div class="ctl"><select id="device"></select><button id="btnRefresh" title="Reload the list">⟳</button></div>
+  </div>
+  <div class="row">
+    <label>Show</label>
+    <div class="ctl">
+      <select data-key="stat">
+        <option value="collector">LinkCollector count</option>
+        <option value="downloads">Downloads count</option>
+        <option value="timeleft">Time left (running downloads)</option>
+        <option value="eta">ETA (all downloads)</option>
+        <option value="bytes">Bytes loaded / total</option>
+        <option value="speed">Speed</option>
+      </select>
+    </div>
+  </div>
+  <div class="row" data-for="collector downloads">
+    <label>Count</label>
+    <div class="ctl"><select data-key="unit"><option value="links">Links</option><option value="packages">Packages</option></select></div>
+  </div>
+  <div class="row" data-for="downloads">
+    <label>Which</label>
+    <div class="ctl">
+      <select data-key="show">
+        <option value="all">Running, waiting and queued</option>
+        <option value="running">Running only</option>
+        <option value="waiting">Waiting only</option>
+        <option value="queued">Not started only</option>
+      </select>
+    </div>
+  </div>
+  <div class="hint" data-for="downloads">Waiting means JDownloader is holding it back, for example a hoster limit or a captcha. Queued means it hasn't started.</div>
+  <div class="row" data-for="timeleft eta">
+    <label>Show as</label>
+    <div class="ctl"><select data-key="time"><option value="left">Time left (1h 20m)</option><option value="clock">Finish time (9:45 PM)</option></select></div>
+  </div>
+  <div class="hint" data-for="timeleft">Only counts what's downloading right now.</div>
+  <div class="hint" data-for="eta">Counts everything still to download, at the current speed.</div>
+</div>
+
+<div class="section">
+  <div class="row">
+    <label>Colour</label>
+    <div class="ctl swatches" id="swatches"></div>
+  </div>
+  <div class="row">
+    <label>Title</label>
+    <div class="ctl"><input type="text" data-key="label" placeholder="blank = name of the stat" spellcheck="false" /></div>
+  </div>
+  <div class="row">
+    <label>Show title</label>
+    <div class="ctl"><input type="checkbox" data-key="showLabel" /></div>
+  </div>
+  <div class="row">
+    <label>Key press</label>
+    <div class="ctl"><select data-key="press"><option value="refresh">Refresh now</option><option value="web">Open my.jdownloader.org</option></select></div>
+  </div>
+</div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const DEFAULTS = { device: "", deviceName: "", stat: "speed", unit: "links", show: "all", time: "left", label: "", showLabel: true, color: "gold", press: "refresh" };
+  let ws, ctx, actionUUID, settings = { ...DEFAULTS }, devices = [], colors = [], acct = null;
+
+  window.connectElgatoStreamDeckSocket = (port, uuid, registerEvent, info, actionInfo) => {
+    ctx = uuid;
+    const ai = JSON.parse(actionInfo);
+    actionUUID = ai.action;
+    settings = { ...DEFAULTS, ...ai.payload.settings };
+    fillForm();
+    ws = new WebSocket("ws://127.0.0.1:" + port);
+    ws.onopen = () => {
+      send({ event: registerEvent, uuid });
+      toPlugin({ cmd: "hello" });
+    };
+    ws.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.event === "didReceiveSettings") {
+        settings = { ...DEFAULTS, ...msg.payload.settings };
+        fillForm();
+      } else if (msg.event === "sendToPropertyInspector" && msg.payload?.event === "state") {
+        acct = msg.payload.account;
+        devices = msg.payload.devices;
+        colors = msg.payload.colors;
+        renderState();
+      }
+    };
+  };
+
+  const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+  const save = () => send({ event: "setSettings", context: ctx, payload: settings });
+  const toPlugin = (payload) => send({ event: "sendToPlugin", action: actionUUID, context: ctx, payload });
+  const status = (text, cls = "") => { $("#acctStatus").textContent = text; $("#acctStatus").className = "status " + cls; };
+
+  function fillForm() {
+    $$("[data-key]").forEach((el) => {
+      if (el === document.activeElement && el.type === "text") return; // don't move the cursor while typing
+      if (el.type === "checkbox") el.checked = settings[el.dataset.key] === true;
+      else el.value = settings[el.dataset.key];
+    });
+    $$("[data-for]").forEach((el) => el.classList.toggle("hidden", !el.dataset.for.split(" ").includes(settings.stat)));
+    renderDevices();
+    renderSwatches();
+  }
+
+  function renderState() {
+    const signedIn = acct.state !== "SIGNED_OUT" && !acct.rejected;
+    $("#signedIn").classList.toggle("hidden", !signedIn);
+    $("#signedOut").classList.toggle("hidden", signedIn);
+    $("#whoami").textContent = acct.email;
+    if (!$("#email").value) $("#email").value = acct.email;
+    if (acct.state === "READY") status(`Connected, ${devices.length} JDownloader${devices.length === 1 ? "" : "s"} linked`, "ok");
+    else if (acct.state === "CONNECTING") status("Signing in…");
+    else if (acct.state === "ERROR") status(acct.error, "bad");
+    else status("Not signed in");
+    renderDevices();
+    renderSwatches();
+    // With a single JDownloader there's nothing to choose.
+    if (acct.state === "READY" && !settings.device && devices.length === 1) pickDevice(devices[0].id);
+  }
+
+  function renderDevices() {
+    const sel = $("#device");
+    const list = devices.map((d) => new Option(d.name, d.id));
+    const none = devices.length ? "Choose a JDownloader…" : acct?.state === "READY" ? "No JDownloader linked to this account" : "Sign in to list yours";
+    if (settings.device && !devices.some((d) => d.id === settings.device)) list.unshift(new Option((settings.deviceName || "Saved JDownloader") + (acct?.state === "READY" ? " (not connected)" : ""), settings.device));
+    if (!settings.device) list.unshift(new Option(none, ""));
+    sel.replaceChildren(...list);
+    sel.value = settings.device;
+  }
+
+  function pickDevice(id) {
+    settings.device = id;
+    settings.deviceName = devices.find((d) => d.id === id)?.name ?? settings.deviceName;
+    save();
+    renderDevices();
+  }
+
+  function renderSwatches() {
+    $("#swatches").replaceChildren(...colors.map((c) => {
+      const b = document.createElement("button");
+      b.className = "swatch" + (c.id === settings.color ? " sel" : "");
+      b.title = c.name;
+      b.style.background = c.bg;
+      b.style.setProperty("--dot", c.accent);
+      b.onclick = () => { settings.color = c.id; save(); renderSwatches(); };
+      return b;
+    }));
+  }
+
+  $$("[data-key]").forEach((el) => el.addEventListener(el.type === "text" ? "input" : "change", () => {
+    settings[el.dataset.key] = el.type === "checkbox" ? el.checked : el.value;
+    save();
+    fillForm();
+  }));
+  $("#device").addEventListener("change", (e) => pickDevice(e.target.value));
+  $("#btnRefresh").addEventListener("click", () => toPlugin({ cmd: "refresh" }));
+  $("#btnShow").addEventListener("click", () => { const f = $("#password"); f.type = f.type === "password" ? "text" : "password"; });
+  const signIn = () => {
+    const email = $("#email").value.trim(), password = $("#password").value;
+    if (!email || !password) return status("Enter your email and password", "bad");
+    status("Signing in…");
+    toPlugin({ cmd: "signin", email, password });
+    $("#password").value = "";
+  };
+  $("#btnSignIn").addEventListener("click", signIn);
+  $("#password").addEventListener("keydown", (e) => { if (e.key === "Enter") signIn(); });
+  $("#btnSignOut").addEventListener("click", () => toPlugin({ cmd: "signout" }));
+</script>
+</body>
+</html>

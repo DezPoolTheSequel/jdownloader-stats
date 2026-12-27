@@ -1,0 +1,48 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "JDownloader Stats",
+  "Version": "1.0.0.0",
+  "Author": "Dez",
+  "Description": "Live stats from your JDownloader 2 through My.JDownloader: LinkCollector and download counts, time left, ETA, bytes loaded and speed.",
+  "Category": "JDownloader Stats",
+  "CategoryIcon": "imgs/plugin/category-icon",
+  "Icon": "imgs/plugin/marketplace",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.6"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    },
+    {
+      "Platform": "mac",
+      "MinimumVersion": "12"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20"
+  },
+  "UUID": "com.dez.jdstats",
+  "Actions": [
+    {
+      "Name": "JDownloader Stat",
+      "UUID": "com.dez.jdstats.stat",
+      "Icon": "imgs/actions/stat/icon",
+      "Tooltip": "Show one live number from a JDownloader linked to your My.JDownloader account.",
+      "PropertyInspectorPath": "ui/stat.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/actions/stat/key",
+          "ShowTitle": false
+        }
+      ]
+    }
+  ]
+}

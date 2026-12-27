@@ -1,0 +1,26 @@
+{
+  "name": "jdownloader-stats",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stream Deck plugin: live JDownloader 2 stats from My.JDownloader — LinkCollector, downloads, time left, ETA, bytes and speed.",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit -p .",
+    "icons": "node tools/icons.mjs",
+    "test": "node build.mjs && node tools/harness.mjs",
+    "pack": "node build.mjs && streamdeck pack com.dez.jdstats.sdPlugin --output dist --force"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^3.0.4"
+  },
+  "devDependencies": {
+    "@elgato/cli": "^1.10.4",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "ws": "^8.22.0"
+  }
+}
